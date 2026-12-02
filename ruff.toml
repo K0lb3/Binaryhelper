@@ -1,6 +1,12 @@
 target-version = "py313"
 include = ["bier/*", "tests/*", "setup.py"]
 
+# N999 - module names
+# PYI042 - type alias names
+# RUF022 - isort __all__
+# UP036 - minimum python version check
+lint.ignore = ["N999", "PYI042", "RUF022", "UP036"]
+
 [lint.pydocstyle]
 # Enforce numpy-style docstrings
 convention = "numpy"
