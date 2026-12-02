@@ -49,7 +49,7 @@ class Serializable(metaclass=ABCMeta):
         data: bytes,
         endian: Endianess = "<",
         context: SerializationContext | None = None,
-    ):
+    ) -> Self:
         with EndianedBytesIO(data, endian) as reader:
             return cls.read_from(reader, context or SerializationContext())
 
@@ -81,7 +81,7 @@ class Serializer[T](metaclass=ABCMeta):
         data: bytes,
         endian: Endianess = "<",
         context: SerializationContext | None = None,
-    ):
+    ) -> T:
         with EndianedBytesIO(data, endian) as reader:
             return self.read_from(reader, context or SerializationContext())
 

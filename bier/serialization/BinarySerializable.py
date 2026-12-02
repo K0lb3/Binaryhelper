@@ -69,10 +69,10 @@ class BinarySerializable[*TOptions](Serializable):
         return cls(**parsed_dict)
 
     @classmethod
-    def read_from(cls, reader, context=None):
+    def read_from(cls, reader, context=None) -> Self:
         return cls._get_node().read_from(reader, context or SerializationContext())
 
-    def write_to(self, writer, context=None):
+    def write_to(self, writer, context=None) -> int:
         return self._get_node().write_to(
             self, writer, context or SerializationContext()
         )
@@ -239,7 +239,9 @@ def get_serialization_options(
     return options
 
 
-def get_type_serialization_options(cls: type[BinarySerializable]):
+def get_type_serialization_options(
+    cls: type[BinarySerializable],
+) -> BinarySerializableOptions:
     spec = get_binary_serializable_spec(cls)
     if spec is None:
         raise ValueError(f"Type {cls} does not inherit from BinarySerializable")

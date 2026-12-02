@@ -7,8 +7,7 @@ type str_d[T: length_provider] = custom[str, T]
 type bytes_d[T: length_provider] = custom[bytes, T]
 
 __all__ = (
-    # type aliases
+    "bytes_d",
     "list_d",
     "str_d",
-    "bytes_d",
 )

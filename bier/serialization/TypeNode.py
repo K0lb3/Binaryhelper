@@ -1,7 +1,8 @@
 from abc import ABCMeta
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, ClassVar, Self, Sequence
+from typing import Any, ClassVar, Self, cast
+from collections.abc import Callable, Sequence
 
 from .Serializable import Serializable, Serializer, SerializationContext
 from ..EndianedBinaryIO import EndianedReaderIOBase, EndianedWriterIOBase
@@ -20,10 +21,10 @@ class StaticLengthNode(TypeNode[int]):
 
     size: int
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return self.size
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         assert value == self.size, f"Expected {self.size} values, got {value} values"
         return 0
 
@@ -48,11 +49,11 @@ class MemberLengthNode(TypeNode[int]):
 
         return value
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         assert isinstance(context.state, dict), "Context was not a dictionary of values"
         return self._get_member_value(context.state)
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         # context here is an instance of the class
         expected_length = self._get_member_value(context.state)
         assert value == expected_length, (
@@ -75,9 +76,9 @@ class PrimitiveNode[T](TypeNode[T]):
 
     def __new__(cls, *args, **kwargs) -> Self:
         if cls in PRIMITIVE_INSTANCE_MAP:
-            return PRIMITIVE_INSTANCE_MAP[cls]
+            return cast(Self, PRIMITIVE_INSTANCE_MAP[cls])
 
-        instance = super(PrimitiveNode, cls).__new__(cls, *args, **kwargs)
+        instance = super().__new__(cls, *args, **kwargs)
         PRIMITIVE_INSTANCE_MAP[cls] = instance
         return instance
 
@@ -92,70 +93,70 @@ PRIMITIVE_INSTANCE_MAP: PrimitiveInstanceMapType = {}
 class U8Node(PrimitiveNode[int]):
     size = 1
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_u8()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_u8(value)
 
 
 class U16Node(PrimitiveNode[int]):
     size = 2
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_u16()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_u16(value)
 
 
 class U32Node(PrimitiveNode[int]):
     size = 4
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_u32()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_u32(value)
 
 
 class U64Node(PrimitiveNode[int]):
     size = 8
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_u64()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_u64(value)
 
 
 class I8Node(PrimitiveNode[int]):
     size = 1
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_i8()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_i8(value)
 
 
 class I16Node(PrimitiveNode[int]):
     size = 2
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_i16()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_i16(value)
 
 
 class I32Node(PrimitiveNode[int]):
     size = 4
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_i32()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_i32(value)
 
 
@@ -165,7 +166,7 @@ class I64Node(PrimitiveNode[int]):
     def read_from(self, reader, context):
         return reader.read_i64()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_i64(value)
 
 
@@ -175,7 +176,7 @@ class F16Node(PrimitiveNode[float]):
     def read_from(self, reader, context):
         return reader.read_f16()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_f16(value)
 
 
@@ -185,7 +186,7 @@ class F32Node(PrimitiveNode[float]):
     def read_from(self, reader, context):
         return reader.read_f32()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_f32(value)
 
 
@@ -195,7 +196,7 @@ class F64Node(PrimitiveNode[float]):
     def read_from(self, reader, context):
         return reader.read_f64()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_f64(value)
 
 
@@ -211,7 +212,7 @@ class StringNode(TypeNode[str]):
     encoding: str = "utf-8"
     errors: str = "surrogateescape"
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> str:
         if self.size_node is None:
             # C-style string
             return reader.read_cstring()
@@ -220,7 +221,7 @@ class StringNode(TypeNode[str]):
             length = self.size_node.read_from(reader, context)
             return reader.read(length).decode(self.encoding, self.errors)
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         if self.size_node is None:
             # C-style string
             return writer.write_cstring(value)
@@ -241,7 +242,7 @@ class BytesNode(TypeNode[bytes]):
 
     size_node: TypeNode[int]
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> bytes:
         length = self.size_node.read_from(reader, context)
         return reader.read(length)
 
@@ -262,7 +263,7 @@ class ListNode[T](TypeNode[list[T]]):
     elem_node: TypeNode[T]
     size_node: TypeNode[int]
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> list[T]:
         # TODO: change context to be read list fields?
         length = self.size_node.read_from(reader, context)
         return [self.elem_node.read_from(reader, context) for _ in range(length)]
@@ -281,7 +282,7 @@ class TupleNode[T](TypeNode[tuple[T, ...]]):
 
     nodes: tuple[TypeNode[T], ...]
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> tuple[T, ...]:
         # TODO: change context to be read tuple fields?
         return tuple(node.read_from(reader, context) for node in self.nodes)
 
@@ -328,7 +329,7 @@ class ClassNode[T](TypeNode[T]):
             getattr(value, member.name), writer, member_write_context
         )
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> T:
         read_context = context.fork(state={})
         for member in self.members:
             read_context.state[member.name] = self._read_member(
@@ -337,7 +338,7 @@ class ClassNode[T](TypeNode[T]):
 
         return self.call(read_context.state)
 
-    def write_to(self, value: T, writer, context):
+    def write_to(self, value: T, writer, context) -> int:
         write_context = context.fork(state=value)
         return sum(
             self._write_member(value, member, writer, write_context)
@@ -351,10 +352,10 @@ class StructNode[T: Serializable](TypeNode[T]):
 
     clz: type[T]
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> T:
         return self.clz.read_from(reader, context)
 
-    def write_to(self, value: T, writer, context):
+    def write_to(self, value: T, writer, context) -> int:
         assert isinstance(value, self.clz), f"Expected {self.clz}, got {type(value)}"
         return self.clz.write_to(value, writer, context)
 
@@ -366,10 +367,10 @@ class EnumNode[TEnum: Enum, TValue: Serializable](TypeNode[TEnum]):
     clz: type[TEnum]
     value_node: TypeNode[TValue]
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> TEnum:
         return self.clz(self.value_node.read_from(reader, context))
 
-    def write_to(self, value: TEnum, writer, context):
+    def write_to(self, value: TEnum, writer, context) -> int:
         return self.value_node.write_to(value.value, writer, context)
 
 
@@ -383,28 +384,28 @@ class ConvertNode[TRaw: Serializable, TValue: Any](TypeNode[TValue]):
     from_raw: Callable[[TRaw], TValue]
     to_raw: Callable[[TValue], TRaw]
 
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> TValue:
         raw = self.raw_node.read_from(reader, context)
         return self.from_raw(raw)
 
-    def write_to(self, value: TValue, writer, context):
+    def write_to(self, value: TValue, writer, context) -> int:
         raw = self.to_raw(value)
         return self.raw_node.write_to(raw, writer, context)
 
 
 class VarIntNode(TypeNode[int]):
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_varint()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_varint(value)
 
 
 class SVarIntNode(TypeNode[int]):
-    def read_from(self, reader, context):
+    def read_from(self, reader, context) -> int:
         return reader.read_signed_varint()
 
-    def write_to(self, value, writer, context):
+    def write_to(self, value, writer, context) -> int:
         return writer.write_signed_varint(value)
 
 

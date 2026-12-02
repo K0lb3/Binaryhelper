@@ -28,6 +28,6 @@ def parse_metadata_annotation(annotation) -> dict[str, Any]:
 
 
 __all__ = (
-    "parse_metadata_annotation",
     "is_metadata_annotation",
+    "parse_metadata_annotation",
 )

@@ -40,7 +40,6 @@ uvarint = varint
 svarint = Annotated[int, SVarIntNode]
 
 __all__ = (
-    # primitives
     "u8",
     "u16",
     "u32",

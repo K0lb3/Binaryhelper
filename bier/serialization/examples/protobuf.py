@@ -22,7 +22,7 @@ from ..TypeNode import (
 )
 from ..options import custom_root_node
 
-from typing import TypedDict, NotRequired, cast, ClassVar
+from typing import TypedDict, NotRequired, cast, ClassVar, Self
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -47,11 +47,11 @@ class ProtoTag(BinarySerializable):
     type: ProtoWireType
 
     @classmethod
-    def read_from(cls, reader: EndianedReaderIOBase, context=None):
+    def read_from(cls, reader: EndianedReaderIOBase, context=None) -> Self:
         value = reader.read_varint()
         return cls(value >> 3, ProtoWireType(value & 0b111))
 
-    def write_to(self, writer: EndianedWriterIOBase, context=None):
+    def write_to(self, writer: EndianedWriterIOBase, context=None) -> int:
         return writer.write_varint((self.id << 3) | self.type.value)
 
 
@@ -70,7 +70,9 @@ class ProtoClassNode[T](ClassNode[T]):
         StructNode: ProtoWireType.LEN,
     }
 
-    def read_from(self, reader: EndianedReaderIOBase, context: SerializationContext):
+    def read_from(
+        self, reader: EndianedReaderIOBase, context: SerializationContext
+    ) -> T:
         read_context = context.fork({})
 
         pos = reader.tell()
@@ -122,7 +124,7 @@ class ProtoClassNode[T](ClassNode[T]):
 
     def write_to(
         self, value: T, writer: EndianedWriterIOBase, context: SerializationContext
-    ):
+    ) -> int:
         size = 0
 
         write_context = context.fork(T)
