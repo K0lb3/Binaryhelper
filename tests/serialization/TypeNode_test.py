@@ -55,6 +55,7 @@ else:
         conditional,
         ConditionalNode,
         ComputedValueNode,
+        expression,
     )
 
     HELPER = EndianedIOTestHelper()
@@ -146,6 +147,17 @@ else:
     class DummyClassWithConditional(BinarySerializable):
         flag: u8
         optional_value: custom[str, conditional("flag", "default")]
+
+    @dataclass(slots=True)
+    class DummyClassWithExpressionConditional(BinarySerializable):
+        type: int
+        optional_value: custom[
+            str, conditional(expression(lambda x: x == 2, "type"), "default")
+        ]
+
+        @classmethod
+        def aaoaoaoao():
+            pass
 
     @pytest.mark.parametrize(
         "node_cls, instance_args, value, expected_raw, error",
@@ -375,6 +387,52 @@ else:
                 ),
                 DummyClassWithConditional(flag=0, optional_value="default"),
                 b"\x00",
+                None,
+            ),
+            (
+                ClassNode,
+                (
+                    (
+                        ClassNodeMember("type", U8Node(), {}),
+                        ClassNodeMember(
+                            "optional_value",
+                            ConditionalNode(
+                                StringNode(U32Node()),
+                                ComputedValueNode(
+                                    (MemberValueNode("type"),), lambda x: x == 2
+                                ),
+                                StaticValueNode("default"),
+                            ),
+                            {},
+                        ),
+                    ),
+                    DummyClassWithExpressionConditional.from_dict,
+                ),
+                DummyClassWithExpressionConditional(type=0, optional_value="default"),
+                b"\x00",
+                None,
+            ),
+            (
+                ClassNode,
+                (
+                    (
+                        ClassNodeMember("type", U8Node(), {}),
+                        ClassNodeMember(
+                            "optional_value",
+                            ConditionalNode(
+                                StringNode(U32Node()),
+                                ComputedValueNode(
+                                    (MemberValueNode("type"),), lambda x: x == 2
+                                ),
+                                StaticValueNode("default"),
+                            ),
+                            {},
+                        ),
+                    ),
+                    DummyClassWithExpressionConditional.from_dict,
+                ),
+                DummyClassWithExpressionConditional(type=2, optional_value="meow2"),
+                b"\x02" + (len("meow2").to_bytes(4, "little") + b"meow2"),
                 None,
             ),
         ],

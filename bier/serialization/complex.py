@@ -100,9 +100,17 @@ class conditional[T: object](BinarySerializableOption):
         )
 
 
+def expression[TResult: object, *TSources](
+    expr: Callable[[*TSources], TResult], *arguments: str
+) -> ValueNode[TResult]:
+    values = tuple(MemberValueNode(x) for x in arguments)
+    return ComputedValueNode[TResult, *TSources](values, expr)
+
+
 __all__ = [
     "ComputedValueNode",
     "ConditionalNode",
     "computed_length",
     "conditional",
+    "expression",
 ]
