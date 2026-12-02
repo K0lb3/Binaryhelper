@@ -47,11 +47,11 @@ class BinarySerializableOption(metaclass=ABCMeta):
 
     @classmethod
     def apply_option[T: BinarySerializableOptions](
-        self,
+        cls,
         options: T,
         option: type[Self],
     ) -> T:
-        assert False
+        assert False, (cls, option)
 
 
 type member[TType] = TType  # TODO: Implement member-only serialization behavior
@@ -106,6 +106,18 @@ class prefixed_length[T: int | TypeNode[int]](length_provider):
         node = self._parse(self.prefix)
         return replace(options, length_type=node)
 
+    @classmethod
+    def apply_option[TOptions: BinarySerializableOptions](
+        cls,
+        options: TOptions,
+        option: type[Self],
+    ) -> TOptions:
+        args = get_args(option)
+        assert len(args), "prefixed_length must have one argument"
+        prefix_type = args[0]
+        node = cls._parse(prefix_type)
+        return replace(options, length_type=node)
+
 
 @dataclass(frozen=True)
 class static_length(length_provider):
@@ -155,11 +167,17 @@ Used for directly converting a value to/from a different type when serializing a
 # pyright complains about Callable | None, but Union seems to be fine????
 
 
+@dataclass(frozen=True)
 class custom_root_node[T: ClassNode](BinarySerializableOption):
     """
     Used for specifying a custom type node to be used as the root instead of the default ClassNode.
     Must return an instance of the type it was initialized with.
     """
+
+    root_node: type[T]
+
+    def apply[TOptions: BinarySerializableOptions](self, options: TOptions) -> TOptions:
+        return replace(options, root_node_type=self.root_node)
 
     @classmethod
     def apply_option[TOptions: BinarySerializableOptions](
