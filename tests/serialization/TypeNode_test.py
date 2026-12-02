@@ -35,9 +35,10 @@ else:
         I32Node,
         I64Node,
         ListNode,
-        MemberLengthNode,
+        LengthNode,
+        MemberValueNode,
         PrimitiveNode,
-        StaticLengthNode,
+        StaticValueNode,
         StringNode,
         StructNode,
         TupleNode,
@@ -142,20 +143,32 @@ else:
             # StringNode
             (StringNode, (), "StringNode", b"StringNode\x00", None),
             (StringNode, (U8Node(),), "StringNode", b"\x0aStringNode", None),
-            (StringNode, (StaticLengthNode(10),), "StringNode", b"StringNode", None),
             (
                 StringNode,
-                (StaticLengthNode(12),),
+                (LengthNode(StaticValueNode(10)),),
+                "StringNode",
+                b"StringNode",
+                None,
+            ),
+            (
+                StringNode,
+                (LengthNode(StaticValueNode(12)),),
                 "StringNode",
                 b"StringNode\x00\x00",
                 AssertionError,
             ),
             # BytesNode
             (BytesNode, (U8Node(),), b"BytesNode", b"\x09BytesNode", None),
-            (BytesNode, (StaticLengthNode(9),), b"BytesNode", b"BytesNode", None),
             (
                 BytesNode,
-                (StaticLengthNode(11),),
+                (LengthNode(StaticValueNode(9)),),
+                b"BytesNode",
+                b"BytesNode",
+                None,
+            ),
+            (
+                BytesNode,
+                (LengthNode(StaticValueNode(11)),),
                 b"BytesNode",
                 b"BytesNode\x00\x00",
                 AssertionError,
@@ -163,14 +176,14 @@ else:
             # ListNode
             (
                 ListNode,
-                (U8Node(), StaticLengthNode(HELPER.count)),
+                (U8Node(), LengthNode(StaticValueNode(HELPER.count))),
                 HELPER.u8,
                 HELPER.raw_u8_le,
                 None,
             ),
             (
                 ListNode,
-                (F64Node(), StaticLengthNode(HELPER.count)),
+                (F64Node(), LengthNode(StaticValueNode(HELPER.count))),
                 HELPER.f64,
                 HELPER.raw_f64_le,
                 None,
@@ -194,8 +207,8 @@ else:
                 TupleNode,
                 (
                     (
-                        BytesNode(StaticLengthNode(9)),
-                        ListNode(U8Node(), StaticLengthNode(2)),
+                        BytesNode(LengthNode(StaticValueNode(9))),
+                        ListNode(U8Node(), LengthNode(StaticValueNode(2))),
                     ),
                 ),
                 (b"TupleNode", [1, 2]),
@@ -258,7 +271,9 @@ else:
                     (
                         ClassNodeMember(
                             "string_value",
-                            StringNode(StaticLengthNode(len("cool string!"))),
+                            StringNode(
+                                LengthNode(StaticValueNode(len("cool string!")))
+                            ),
                             {},
                         ),
                     ),
@@ -293,7 +308,7 @@ else:
                         ClassNodeMember("string_length", U8Node(), {}),
                         ClassNodeMember(
                             "string_value",
-                            StringNode(MemberLengthNode("string_length")),
+                            StringNode(LengthNode(MemberValueNode("string_length"))),
                             {},
                         ),
                     ),
@@ -308,10 +323,10 @@ else:
             ),
         ],
     )
-    def test_nodetype(
-        node_cls: type[TypeNode],
+    def test_nodetype[T](
+        node_cls: type[TypeNode[T]],
         instance_args: tuple,
-        value,
+        value: T,
         expected_raw: bytes,
         error: type[Exception] | None,
     ):

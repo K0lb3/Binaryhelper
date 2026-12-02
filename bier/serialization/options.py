@@ -12,7 +12,14 @@ from typing import (
 )
 
 from ._typing_helpers import get_origin_type
-from .TypeNode import StaticLengthNode, MemberLengthNode, TypeNode, U32Node, ClassNode
+from .TypeNode import (
+    LengthNode,
+    StaticValueNode,
+    MemberValueNode,
+    TypeNode,
+    U32Node,
+    ClassNode,
+)
 
 
 @dataclass(frozen=True)
@@ -131,7 +138,7 @@ class static_length(length_provider):
         self,
         options: T,
     ) -> T:
-        return replace(options, length_type=StaticLengthNode(self.length))
+        return replace(options, length_type=LengthNode(StaticValueNode(self.length)))
 
 
 @dataclass(frozen=True)
@@ -147,7 +154,9 @@ class member_length(length_provider):
         self,
         options: T,
     ) -> T:
-        return replace(options, length_type=MemberLengthNode(self.member_name))
+        return replace(
+            options, length_type=LengthNode(MemberValueNode(self.member_name))
+        )
 
 
 class Converter[TValue, TRaw](Protocol):

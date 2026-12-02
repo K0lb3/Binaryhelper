@@ -1,4 +1,4 @@
-from abc import ABCMeta
+from abc import ABCMeta, ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, ClassVar, Self, cast
@@ -13,53 +13,64 @@ class TypeNode[T](Serializer[T], metaclass=ABCMeta): ...
 
 
 @dataclass(frozen=True)
-class StaticLengthNode(TypeNode[int]):
-    """StaticLengthNode is a node with a fixed size.
-
-    The size is defined by the size attribute.
+class ValueNode[T: object](ABC):
+    """
+    Node that provides some form of value.
     """
 
-    size: int
-
-    def read_from(self, reader, context) -> int:
-        return self.size
-
-    def write_to(self, value, writer, context) -> int:
-        assert value == self.size, f"Expected {self.size} values, got {value} values"
-        return 0
+    @abstractmethod
+    def get_value(self, context: SerializationContext) -> T: ...
 
 
 @dataclass(frozen=True)
-class MemberLengthNode(TypeNode[int]):
+class StaticValueNode[T: object](ValueNode[T]):
+    """
+    Returns a fixed value.
+    """
+
+    value: T
+
+    def get_value(self, context: SerializationContext) -> T:
+        return self.value
+
+
+@dataclass(frozen=True)
+class MemberValueNode[T: object](ValueNode[T]):
     """
     Returns the value of the member with the given name.
     """
 
     member_name: str
 
-    def _get_member_value(self, context: dict[str, Any] | Any) -> int:
+    def _get_member_value(self, context: dict[str, Any] | Any) -> T:
         value = (
             context.get(self.member_name, None)
             if isinstance(context, dict)
-            else getattr(context, self.member_name)
+            else getattr(context, self.member_name, None)
         )
-        assert isinstance(value, int), (
-            f"Member {self.member_name} was not an int or did not exist"
-        )
+        assert value is not None, f"Member {self.member_name} did not exist"
 
         return value
 
-    def read_from(self, reader, context) -> int:
-        assert isinstance(context.state, dict), "Context was not a dictionary of values"
+    def get_value(self, context: SerializationContext) -> T:
         return self._get_member_value(context.state)
 
-    def write_to(self, value, writer, context) -> int:
-        # context here is an instance of the class
-        expected_length = self._get_member_value(context.state)
-        assert value == expected_length, (
-            f"Expected {expected_length} values, got {value} values"
-        )
 
+@dataclass(frozen=True)
+class LengthNode(TypeNode[int]):
+    """
+    Node that returns the length of a given array.
+    """
+
+    value: ValueNode[int]
+
+    def read_from(self, reader, context) -> int:
+        return self.value.get_value(context)
+
+    def write_to(self, value: int, writer, context) -> int:
+        expected = self.value.get_value(context)
+
+        assert expected == value, f"Expected {expected} value, got {value} value"
         return 0
 
 
@@ -431,8 +442,9 @@ __all__ = (
     "F64Node",
     "EnumNode",
     "ConvertNode",
-    "StaticLengthNode",
-    "MemberLengthNode",
+    "StaticValueNode",
+    "MemberValueNode",
+    "LengthNode",
     "VarIntNode",
     "SVarIntNode",
     "ClassNodeMember",
