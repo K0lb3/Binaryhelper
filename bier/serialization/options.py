@@ -19,7 +19,14 @@ from .TypeNode import (
     TypeNode,
     U32Node,
     ClassNode,
+    ValueNode,
 )
+
+
+@dataclass(frozen=True)
+class ConditionData[T: object]:
+    condition: ValueNode[bool]
+    default_value: ValueNode[T]
 
 
 @dataclass(frozen=True)
@@ -28,6 +35,7 @@ class BinarySerializableOptions:
 
     length_type: TypeNode[int] = _DEFAULT_LENGTH_TYPE
     root_node_type: type[ClassNode[object]] = ClassNode
+    condition: ConditionData | None = None
 
     def update(
         self, option: "type[BinarySerializableOption] | BinarySerializableOption"
@@ -212,6 +220,9 @@ __all__ = (
     "prefixed_length",
     "static_length",
     "member_length",
+    "length_provider",
     # custom root node option
     "custom_root_node",
+    "BinarySerializableOption",
+    "ConditionData",
 )

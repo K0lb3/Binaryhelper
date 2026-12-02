@@ -1,3 +1,4 @@
+from dataclasses import replace
 from enum import Enum, Flag, IntEnum, IntFlag, StrEnum
 from functools import cache
 from inspect import isclass
@@ -43,6 +44,7 @@ from .TypeNode import (
     TypeNode,
     ClassNodeMember,
 )
+from .complex import ConditionalNode
 
 PRIMITIVES = (
     u8,
@@ -106,6 +108,10 @@ def parse_annotation(
     annotation: Any,
     options: BinarySerializableOptions,
 ) -> TypeNode:
+    if (cond := options.condition) is not None:
+        node = parse_annotation(annotation, replace(options, condition=None))
+        return ConditionalNode(node, cond.condition, cond.default_value)
+
     if annotation in PRIMITIVES:
         args = get_args(annotation)
         assert len(args) >= 2 and issubclass(args[1], TypeNode), (

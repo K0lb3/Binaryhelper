@@ -51,6 +51,11 @@ else:
     )
     from bier.serialization.Serializable import SerializationContext
     from tests.EndianedBinaryIO.EndianedIOTestHelper import EndianedIOTestHelper
+    from bier.serialization.complex import (
+        conditional,
+        ConditionalNode,
+        ComputedValueNode,
+    )
 
     HELPER = EndianedIOTestHelper()
 
@@ -136,6 +141,11 @@ else:
     class DummyClassWithMemberLength(BinarySerializable):
         string_length: u8
         string_value: custom[str, member_length("string_length")]
+
+    @dataclass(slots=True)
+    class DummyClassWithConditional(BinarySerializable):
+        flag: u8
+        optional_value: custom[str, conditional("flag", "default")]
 
     @pytest.mark.parametrize(
         "node_cls, instance_args, value, expected_raw, error",
@@ -319,6 +329,52 @@ else:
                     string_length=len("cool string!"), string_value="cool string!"
                 ),
                 b"\x0ccool string!",
+                None,
+            ),
+            (
+                ClassNode,
+                (
+                    (
+                        ClassNodeMember("flag", U8Node(), {}),
+                        ClassNodeMember(
+                            "optional_value",
+                            ConditionalNode(
+                                StringNode(U32Node()),
+                                ComputedValueNode(
+                                    (MemberValueNode("flag"),), lambda x: x != 0
+                                ),
+                                StaticValueNode("default"),
+                            ),
+                            {},
+                        ),
+                    ),
+                    DummyClassWithConditional.from_dict,
+                ),
+                DummyClassWithConditional(flag=1, optional_value="meow"),
+                b"\x01" + (len("meow").to_bytes(4, "little") + b"meow"),
+                None,
+            ),
+            (
+                ClassNode,
+                (
+                    (
+                        ClassNodeMember("flag", U8Node(), {}),
+                        ClassNodeMember(
+                            "optional_value",
+                            ConditionalNode(
+                                StringNode(U32Node()),
+                                ComputedValueNode(
+                                    (MemberValueNode("flag"),), lambda x: x != 0
+                                ),
+                                StaticValueNode("default"),
+                            ),
+                            {},
+                        ),
+                    ),
+                    DummyClassWithConditional.from_dict,
+                ),
+                DummyClassWithConditional(flag=0, optional_value="default"),
+                b"\x00",
                 None,
             ),
         ],

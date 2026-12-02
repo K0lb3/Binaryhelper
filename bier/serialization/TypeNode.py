@@ -448,4 +448,5 @@ __all__ = (
     "VarIntNode",
     "SVarIntNode",
     "ClassNodeMember",
+    "ValueNode",
 )
