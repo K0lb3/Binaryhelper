@@ -5,7 +5,8 @@ include = ["bier/*", "tests/*", "setup.py"]
 # PYI042 - type alias names
 # RUF022 - isort __all__
 # UP036 - minimum python version check
-lint.ignore = ["N999", "PYI042", "RUF022", "UP036"]
+# F722 - leading whitespace in type annotation
+lint.ignore = ["N999", "PYI042", "RUF022", "UP036", "F722"]
 
 [lint.pydocstyle]
 # Enforce numpy-style docstrings

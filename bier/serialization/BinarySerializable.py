@@ -145,7 +145,7 @@ def parse_annotation(
 
         for option in args[1:]:
             if not is_metadata_annotation(option):
-                member_options = member_options.update_by_type(option)
+                member_options = member_options.update(option)
 
         return parse_annotation(member_type, member_options)
 
@@ -234,7 +234,7 @@ def get_serialization_options(
 
     options = current_options
     for argument in arguments:
-        options = options.update_by_type(argument)
+        options = options.update(argument)
 
     return options
 

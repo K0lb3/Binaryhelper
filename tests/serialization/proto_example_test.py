@@ -1,10 +1,6 @@
 from bier.serialization.examples.protobuf import ProtoBinarySerializable, ProtoMetadata
 from bier.serialization import custom, u32, uvarint, f64
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing import Annotated as custom
 
 
 @dataclass

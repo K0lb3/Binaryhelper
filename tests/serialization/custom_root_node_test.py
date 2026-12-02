@@ -22,12 +22,7 @@ else:
     )
     from bier.EndianedBinaryIO import EndianedReaderIOBase, EndianedWriterIOBase
     from dataclasses import dataclass
-    from typing import TYPE_CHECKING, TypedDict, NotRequired
-
-    # this is used to silence warnings for custom usage
-    # include this in your own code if you want!
-    if TYPE_CHECKING:
-        from typing import Annotated as custom
+    from typing import TypedDict, NotRequired
 
     @dataclass(frozen=True)
     class CustomClassNode[T](ClassNode[T]):
@@ -146,10 +141,13 @@ else:
 
             return size
 
+    # Using a plain dict as the metadata provider will cause ruff to parse the strings as type references and emit F821
+    # This can be avoided by not specifying the keys, through using a TypedDict or other struct as a wrapper.
+    # Alternatively you can prefix the names with a space, which will cause a different error to be emitted which can be safely ignored.
     @dataclass(slots=True)
     class TLVTestClass(BinarySerializable[custom_root_node[TLVClassNode]]):
         field_0: custom[u32 | None, {"id": 1, "type_id": 0}]  # noqa: F821
-        field_1: custom[str | None, {"id": 2, "type_id": 1, "is_cool": True}]
+        field_1: custom[str | None, {"id": 2, " type_id": 1, " is_cool": True}]
         field_2: custom[str | None, {"id": 3, "type_id": 1}]  # noqa: F821
 
     def test_tlv_classnode():
@@ -162,7 +160,7 @@ else:
     @dataclass(slots=True)
     class TLVTestClass2(SubclassedSerializable):
         field_0: custom[u32 | None, {"id": 1, "type_id": 0}]  # noqa: F821
-        field_1: custom[str | None, {" id": 2, " type_id": 1, "is_cool": True}]
+        field_1: custom[str | None, {" id": 2, " type_id": 1, " is_cool": True}]
         field_2: custom[str | None, {"id": 3, "type_id": 1}]  # noqa: F821
 
     def test_subclassed_serializable():

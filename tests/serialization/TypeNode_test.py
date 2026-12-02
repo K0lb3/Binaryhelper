@@ -11,7 +11,6 @@ if sys.version_info < (3, 12):
 else:
     from dataclasses import dataclass
     from enum import IntEnum, StrEnum
-    from typing import Literal
 
     from bier.EndianedBinaryIO import EndianedBytesIO
     from bier.serialization import (
@@ -130,12 +129,12 @@ else:
 
     @dataclass(slots=True)
     class DummyClassWithStaticLength(BinarySerializable):
-        string_value: custom[str, static_length[12]]
+        string_value: custom[str, static_length(12)]
 
     @dataclass(slots=True)
     class DummyClassWithMemberLength(BinarySerializable):
         string_length: u8
-        string_value: custom[str, member_length[Literal["string_length"]]]
+        string_value: custom[str, member_length("string_length")]
 
     @pytest.mark.parametrize(
         "node_cls, instance_args, value, expected_raw, error",
@@ -325,7 +324,7 @@ else:
         except Exception as e:
             if error and isinstance(e, error):
                 return
-            raise e
+            raise
 
         raw = writer.getvalue()
         assert raw == expected_raw, f"Expected {expected_raw}, got {raw}"
