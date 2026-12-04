@@ -1,7 +1,7 @@
-from typing import Any, get_origin
+from typing import get_origin
 
 
-def resolve_genericalias(origin: type, args: tuple[Any, ...]):
+def resolve_genericalias(origin: type, args: tuple[object, ...]):
     """
     Remap a GenericAlias instance to its underlying __value__ GenericAlias,
     preserving the correct parameter mapping.

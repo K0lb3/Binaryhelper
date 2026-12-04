@@ -29,7 +29,13 @@ from .builtins import (
     u32,
     u64,
 )
-from .options import BinarySerializableOptions, convert, custom, member
+from .options import (
+    BinarySerializableOptions,
+    convert,
+    custom,
+    member,
+    BinarySerializableOption,
+)
 from .metadata import parse_metadata_annotation, is_metadata_annotation
 from .Serializable import Serializable, SerializationContext
 from .TypeNode import (
@@ -67,7 +73,7 @@ class BinarySerializable[*TOptions](Serializable):
         return build_type_node(cls)
 
     @classmethod
-    def from_dict(cls, parsed_dict: dict[str, Any]) -> Self:
+    def from_dict(cls, parsed_dict: dict[str, object]) -> Self:
         return cls(**parsed_dict)
 
     @classmethod
@@ -80,7 +86,9 @@ class BinarySerializable[*TOptions](Serializable):
         )
 
 
-def get_binary_serializable_spec(cls: type[BinarySerializable]) -> Any:
+def get_binary_serializable_spec(
+    cls: type[BinarySerializable],
+) -> type[BinarySerializable] | None:
     if get_origin_type(cls) is BinarySerializable:
         return cls
 
@@ -211,7 +219,7 @@ def parse_annotation(
 def parse_metadata(
     annotation: Any,
     options: BinarySerializableOptions,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     origin = get_origin_type(annotation)
     args = get_args(annotation)
 
@@ -233,7 +241,8 @@ def parse_metadata(
 
 
 def get_serialization_options(
-    arguments: tuple[Any, ...], current_options: BinarySerializableOptions
+    arguments: tuple[type[BinarySerializableOption] | BinarySerializableOption, ...],
+    current_options: BinarySerializableOptions,
 ) -> BinarySerializableOptions:
     if len(arguments) == 0:
         return current_options

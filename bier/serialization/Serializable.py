@@ -1,5 +1,5 @@
 from abc import ABCMeta, abstractmethod
-from typing import Any, Self
+from typing import Self, Any
 
 import dataclasses
 

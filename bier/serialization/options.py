@@ -3,7 +3,6 @@ from dataclasses import dataclass, replace
 from inspect import isclass
 from typing import (
     Annotated,
-    Any,
     Protocol,
     Self,
     get_args,
@@ -91,7 +90,7 @@ class length_provider(BinarySerializableOption):
 
 
 @dataclass(frozen=True)
-class prefixed_length(length_provider):
+class prefixed_length[T: int | TypeNode[int]](length_provider):
     """
     Used for specifying the prefixed length type for a variable-length array.
     Must be serializing an int type.
@@ -100,7 +99,7 @@ class prefixed_length(length_provider):
     prefix: TypeNode[int]
 
     @classmethod
-    def _parse(cls, val: Any) -> TypeNode[int]:
+    def _parse(cls, val: type[int | TypeNode[int]]) -> TypeNode[int]:
         annotated_args = get_args(val)
         assert len(annotated_args) == 2, "Annotated type node must have two arguments"
         _annotated_type, annotated_node = annotated_args
@@ -122,8 +121,7 @@ class prefixed_length(length_provider):
         self,
         options: TOptions,
     ) -> TOptions:
-        node = self._parse(self.prefix)
-        return replace(options, length_type=node)
+        return replace(options, length_type=self.prefix)
 
     def __class_getitem__(cls, idx: type[int | TypeNode[int]]) -> "prefixed_length":
         return prefixed_length(cls._parse(idx))

@@ -1,7 +1,7 @@
 from abc import ABCMeta, ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, ClassVar, Self, cast
+from typing import ClassVar, Self, cast, Any
 from collections.abc import Callable, Sequence
 
 from .Serializable import Serializable, Serializer, SerializationContext
@@ -42,8 +42,8 @@ class MemberValueNode[T: object](ValueNode[T]):
 
     member_name: str
 
-    def _get_member_value(self, context: dict[str, Any] | Any) -> T:
-        value = (
+    def _get_member_value(self, context: dict[str, object] | object) -> T:
+        value: T | None = (
             context.get(self.member_name, None)
             if isinstance(context, dict)
             else getattr(context, self.member_name, None)
@@ -317,14 +317,14 @@ class ClassNode[T](TypeNode[T]):
     """ClassNode relates to a class of parsable nodes of different types."""
 
     members: tuple[ClassNodeMember, ...]
-    call: Callable[[dict[str, Any]], T]
+    call: Callable[[dict[str, object]], T]
 
     def _read_member(
         self,
         member: ClassNodeMember,
         reader: EndianedReaderIOBase,
         context: SerializationContext,
-    ) -> Any:
+    ) -> object:
         member_read_context = context.fork(metadata=member.metadata)
         return member.node.read_from(reader, member_read_context)
 
@@ -386,7 +386,7 @@ class EnumNode[TEnum: Enum, TValue: Serializable](TypeNode[TEnum]):
 
 
 @dataclass(frozen=True)
-class ConvertNode[TRaw: Serializable, TValue: Any](TypeNode[TValue]):
+class ConvertNode[TRaw: Serializable, TValue: object](TypeNode[TValue]):
     """ConvertNode parses a value of type TRaw and converts it to TValue using the from_raw function.
     For writing, it converts the value to TRaw using the to_raw function.
     """
