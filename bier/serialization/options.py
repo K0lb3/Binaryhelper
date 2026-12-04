@@ -73,6 +73,10 @@ type member[TType] = TType  # TODO: Implement member-only serialization behavior
 """
 Used for defining the members to serialize when not all class members should be serialized.
 """
+
+# This "workaround" is used because type checkers do not like Annotated being aliased :(
+# I'd really like for this to not be necessary.
+# TODO: Revisit once the landscape changes
 if TYPE_CHECKING:
     custom = Annotated
 else:
@@ -87,13 +91,13 @@ class length_provider(BinarySerializableOption):
 
 
 @dataclass(frozen=True)
-class prefixed_length[T: int | TypeNode[int]](length_provider):
+class prefixed_length(length_provider):
     """
     Used for specifying the prefixed length type for a variable-length array.
     Must be serializing an int type.
     """
 
-    prefix: type[T]
+    prefix: TypeNode[int]
 
     @classmethod
     def _parse(cls, val: Any) -> TypeNode[int]:
@@ -121,17 +125,8 @@ class prefixed_length[T: int | TypeNode[int]](length_provider):
         node = self._parse(self.prefix)
         return replace(options, length_type=node)
 
-    @classmethod
-    def apply_option[TOptions: BinarySerializableOptions](
-        cls,
-        options: TOptions,
-        option: type[Self],
-    ) -> TOptions:
-        args = get_args(option)
-        assert len(args), "prefixed_length must have one argument"
-        prefix_type = args[0]
-        node = cls._parse(prefix_type)
-        return replace(options, length_type=node)
+    def __class_getitem__(cls, idx: type[int | TypeNode[int]]) -> "prefixed_length":
+        return prefixed_length(cls._parse(idx))
 
 
 @dataclass(frozen=True)
@@ -147,6 +142,9 @@ class static_length(length_provider):
         options: T,
     ) -> T:
         return replace(options, length_type=LengthNode(StaticValueNode(self.length)))
+
+    def __class_getitem__(cls, idx: int) -> "static_length":
+        return static_length(idx)
 
 
 @dataclass(frozen=True)
@@ -165,6 +163,9 @@ class member_length(length_provider):
         return replace(
             options, length_type=LengthNode(MemberValueNode(self.member_name))
         )
+
+    def __class_getitem__(cls, idx: str) -> "member_length":
+        return member_length(idx)
 
 
 class Converter[TValue, TRaw](Protocol):
@@ -185,7 +186,7 @@ Used for directly converting a value to/from a different type when serializing a
 
 
 @dataclass(frozen=True)
-class custom_root_node[T: ClassNode](BinarySerializableOption):
+class custom_root_node[T](BinarySerializableOption):
     """
     Used for specifying a custom type node to be used as the root instead of the default ClassNode.
     Must return an instance of the type it was initialized with.
@@ -196,19 +197,8 @@ class custom_root_node[T: ClassNode](BinarySerializableOption):
     def apply[TOptions: BinarySerializableOptions](self, options: TOptions) -> TOptions:
         return replace(options, root_node_type=self.root_node)
 
-    @classmethod
-    def apply_option[TOptions: BinarySerializableOptions](
-        cls,
-        options: TOptions,
-        option: type[Self],
-    ) -> TOptions:
-        origin_type = get_origin_type(cls=option)
-        assert origin_type is custom_root_node
-
-        args: tuple[type, ...] = get_args(option)
-        assert len(args) == 1, "custom_root_node must have exactly one argument"
-
-        return replace(options, root_node_type=args[0])
+    def __class_getitem__(cls, idx: type[T]) -> "custom_root_node":
+        return custom_root_node(idx)
 
 
 __all__ = (
